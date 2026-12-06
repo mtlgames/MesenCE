@@ -18,7 +18,7 @@ runs:
         $zipPath = "librashader.zip"
         $extractDir = "librashader"
 
-        Invoke-WebRequest -Uri "https://nightly.link/SourMesen/librashader/workflows/build/Mesen/${{ inputs.url }}" -OutFile $zipPath -MaximumRedirection 10
+        Invoke-WebRequest -Uri "https://github.com/mtlgames/MesenCE/releases/download/librashader/${{ inputs.url }}" -OutFile $zipPath -MaximumRedirection 10
         Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
 
         $targetFile = Get-ChildItem -Path $extractDir -File -Filter "${{ inputs.file }}" | Select-Object -First 1

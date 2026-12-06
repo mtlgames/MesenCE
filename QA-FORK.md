@@ -20,4 +20,8 @@ memory (working set) follows what the game actually uses.
 Same as upstream (see COMPILING.md). The upstream `Build Mesen` workflow runs on every push to this fork; releases
 (`qa-N`) repackage its artifacts under upstream's asset names (`Mesen_qa-N_Windows.zip`, ...).
 
+CI difference: `.github/actions/get-librashader-action` downloads librashader from this fork's `librashader` release
+instead of SourMesen/librashader's CI artifacts via nightly.link, which expired after that repo's last build
+(2026-09-05). The release holds the libs from the qa-1 builds. Revert to upstream's URL once SourMesen rebuilds.
+
 License: GPL-3.0, as upstream.
