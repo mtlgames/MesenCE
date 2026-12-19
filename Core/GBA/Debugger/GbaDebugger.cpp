@@ -104,6 +104,10 @@ void GbaDebugger::ProcessInstruction()
 	InstructionProgress.LastMemOperation = operation;
 	InstructionProgress.StartCycle = _memoryManager->GetMasterClock();
 
+	if(_debugger->IsScriptsOnly()) {
+		return;  //Lua exec callbacks only need LastMemOperation
+	}
+
 	if(addressInfo.Type != MemoryType::None) {
 		if(addressInfo.Type == MemoryType::GbaPrgRom) {
 			_codeDataLogger->SetCode<accessWidth>(addressInfo.Address, GbaDisUtils::GetOpFlags(_prevOpCode, _prevFlags, pc, _prevProgramCounter) | flags);

@@ -130,6 +130,8 @@ private:
 	uint32_t _autoSaveStateFrameCounter = 0;
 	int32_t _stopCode = 0;
 	bool _stopRequested = false;
+	bool _headless = false;
+	uint32_t _headlessFrames = 0;
 
 	//For VS DualSystem, or when running e.g 2 Game Boys at once, this is used to
 	//disable all debugger hooks and memory registration for one of the 2 consoles.
@@ -178,6 +180,14 @@ public:
 	void Release();
 
 	void Run();
+	//Headless (scripted QA runs): the caller's thread runs each frame; no emulation, video or audio threads
+	void SetHeadless() { _headless = true; }
+	bool IsHeadless() { return _headless; }
+	bool IsStopRequested() { return _stopRequested; }
+	//Frames ended so far: steps right after the EndFrame event and before the end-of-frame input poll on every console
+	//(the PPU frame count steps after that poll on GBA)
+	uint32_t GetHeadlessFrameCount() { return _headlessFrames; }
+	void RunHeadlessFrame();
 	void Stop(bool sendNotification, bool preventRecentGameSave = false, bool saveBattery = true);
 
 	void OnBeforeSendFrame();

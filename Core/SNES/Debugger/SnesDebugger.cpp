@@ -151,6 +151,10 @@ void SnesDebugger::ProcessInstruction()
 	InstructionProgress.LastMemOperation = operation;
 	InstructionProgress.StartCycle = state.CycleCount;
 
+	if(_debugger->IsScriptsOnly()) {
+		return;  //Lua exec callbacks only need LastMemOperation
+	}
+
 	if(addressInfo.Address >= 0) {
 		uint8_t cpuFlags = state.PS & (ProcFlags::IndexMode8 | ProcFlags::MemoryMode8);
 		if(addressInfo.Type == MemoryType::SnesPrgRom) {

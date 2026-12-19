@@ -69,7 +69,7 @@ void SoundMixer::StopAudio(bool clearBuffer)
 
 void SoundMixer::PlayAudioBuffer(int16_t* samples, uint32_t sampleCount, uint32_t sourceRate)
 {
-	if(sampleCount == 0) {
+	if(sampleCount == 0 || _emu->IsHeadless()) {
 		return;
 	}
 

@@ -64,6 +64,9 @@ Debugger::Debugger(Emulator* emu, IConsole* console)
 	_emu = emu;
 	_console = console;
 	_settings = _emu->GetSettings();
+	//Headless runs only start the debugger for Lua callbacks: skip the per-access bookkeeping (access counters,
+	//code/data log, event viewer, breakpoints, uninitialized read log) that only the debugger windows use
+	_scriptsOnly = _emu->IsHeadless();
 
 	_consoleType = _emu->GetConsoleType();
 
@@ -258,6 +261,14 @@ void Debugger::ProcessMemoryRead(uint32_t addr, T& value, MemoryOperationType op
 		return;
 	}
 
+	if(_scriptsOnly) {
+		if(_scriptManager->HasCpuMemoryCallbacks()) {
+			_debuggers[(int)type].Debugger->InstructionProgress.LastMemOperation = MemoryOperationInfo(addr, value, opType, DebugUtilities::GetCpuMemoryType(type));
+			ProcessScripts<type>(addr, value, opType);
+		}
+		return;
+	}
+
 	switch(type) {
 		case CpuType::Snes: GetDebugger<CpuType::Snes, SnesDebugger>()->ProcessRead(addr, value, opType); break;
 		case CpuType::Spc: GetDebugger<CpuType::Spc, SpcDebugger>()->ProcessRead<flags>(addr, value, opType); break;
@@ -289,6 +300,14 @@ bool Debugger::ProcessMemoryWrite(uint32_t addr, T& value, MemoryOperationType o
 	if(_debuggers[(int)type].Debugger->IsStepBack()) {
 		SleepOnBreakRequest<type>();
 		return !_debuggers[(int)type].Debugger->GetFrozenAddressManager().IsFrozenAddress(addr);
+	}
+
+	if(_scriptsOnly) {
+		if(_scriptManager->HasCpuMemoryCallbacks()) {
+			_debuggers[(int)type].Debugger->InstructionProgress.LastMemOperation = MemoryOperationInfo(addr, value, opType, DebugUtilities::GetCpuMemoryType(type));
+			ProcessScripts<type>(addr, value, opType);
+		}
+		return true;
 	}
 
 	switch(type) {
@@ -449,7 +468,7 @@ void Debugger::ProcessPpuWrite(uint16_t addr, T& value, MemoryType memoryType)
 template<CpuType type>
 void Debugger::ProcessPpuCycle()
 {
-	if(_debuggers[(int)type].Debugger->IsStepBack()) {
+	if(_scriptsOnly || _debuggers[(int)type].Debugger->IsStepBack()) {
 		return;
 	}
 

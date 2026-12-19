@@ -90,8 +90,10 @@ void Emulator::Initialize(bool enableShortcuts)
 		_notificationManager->RegisterNotificationListener(_shortcutKeyHandler);
 	}
 
-	_videoDecoder->StartThread();
-	_videoRenderer->StartThread();
+	if(!_headless) {
+		_videoDecoder->StartThread();
+		_videoRenderer->StartThread();
+	}
 }
 
 void Emulator::SetAudioVideoInitCallback(std::function<IAudioDevice*(void)> initAudio, std::function<IRenderingDevice*(void)> initVideo)
@@ -197,6 +199,12 @@ void Emulator::Run()
 	PlatformUtilities::RestoreTimerResolution();
 }
 
+void Emulator::RunHeadlessFrame()
+{
+	_console->RunFrame();
+	ProcessSystemActions();
+}
+
 void Emulator::ProcessAutoSaveState()
 {
 	if(_autoSaveStateFrameCounter > 0) {
@@ -288,6 +296,13 @@ void Emulator::ProcessEndOfFrame()
 	bool useSpinWait = !_settings->GetVideoConfig().DisableHighPrecisionFramePacing && (_settings->GetEmulationSpeed() >= 50 && _settings->GetEmulationSpeed() <= 200);
 
 	if(!_isRunAheadFrame) {
+		if(_headless) {
+			//Never throttled: even a zero-length wait sleeps until the next OS timer tick
+			_headlessFrames++;
+			_console->GetControlManager()->ProcessEndOfFrame();
+			_frameRunning = false;
+			return;
+		}
 		_frameLimiter->ProcessFrame();
 		while(_frameLimiter->WaitForNextFrame(useSpinWait)) {
 			if(_stopFlag || _frameDelay != GetFrameDelay() || _paused || _pauseOnNextFrame || _lockCounter > 0) {
@@ -568,6 +583,12 @@ bool Emulator::InternalLoadRom(VirtualFile romFile, VirtualFile patchFile, bool 
 		ConsoleRegion region = _console->GetRegion();
 		string modelName = region == ConsoleRegion::Pal ? "PAL" : (region == ConsoleRegion::Dendy ? "Dendy" : "NTSC");
 		MessageManager::DisplayMessage(modelName, FolderUtilities::GetFilename(GetRomInfo().RomFile.GetFileName(), false));
+	}
+
+	if(_headless) {
+		_stopFlag = false;
+		_emulationThreadId = std::this_thread::get_id();
+		return true;
 	}
 
 	_videoDecoder->StartThread();
@@ -1174,6 +1195,10 @@ void Emulator::SetStopCode(int32_t stopCode)
 	}
 
 	_stopCode = stopCode;
+	if(_headless) {
+		_stopRequested = true;  //the headless caller stops between frames
+		return;
+	}
 	if(!_stopFlag && !_stopRequested) {
 		_stopRequested = true;
 		thread stopEmuTask([this]() {

@@ -60,6 +60,10 @@ void SpcDebugger::ProcessInstruction()
 	InstructionProgress.LastMemOperation = operation;
 	InstructionProgress.StartCycle = state.Cycle;
 
+	if(_debugger->IsScriptsOnly()) {
+		return;  //Lua exec callbacks only need LastMemOperation
+	}
+
 	_disassembler->BuildCache(addressInfo, 0, CpuType::Spc);
 
 	if(SpcDisUtils::IsJumpToSub(_prevOpCode)) {
